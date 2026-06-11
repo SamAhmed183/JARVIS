@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S — Mark II</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&display=swap');
+:root{
+  --c:#00d4ff;--cb:rgba(0,212,255,0.2);--c3:rgba(0,212,255,0.08);
+  --g:#00ff9d;--r:#ff3c3c;--amber:#ffb300;
+  --bg:#000a14;--bg2:rgba(0,8,18,0.97);
+  --tx:#c0e8ff;--txd:rgba(192,232,255,0.35);--txdd:rgba(192,232,255,0.15);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);font-family:'Share Tech Mono',monospace;color:var(--tx);height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.02) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0;}
+#scan{position:fixed;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(0,212,255,0.1),transparent);animation:scanmove 9s linear infinite;pointer-events:none;z-index:1;}
+@keyframes scanmove{0%{top:-1px}100%{top:100vh}}
+.cn{position:fixed;width:16px;height:16px;z-index:20;}
+.cn.tl{top:8px;left:8px;border-top:1px solid var(--c);border-left:1px solid var(--c);}
+.cn.tr{top:8px;right:8px;border-top:1px solid var(--c);border-right:1px solid var(--c);}
+.cn.bl{bottom:8px;left:8px;border-bottom:1px solid var(--c);border-left:1px solid var(--c);}
+.cn.br{bottom:8px;right:8px;border-bottom:1px solid var(--c);border-right:1px solid var(--c);}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes rspin{to{transform:rotate(-360deg)}}
+@keyframes corepulse{0%,100%{opacity:1;box-shadow:0 0 6px #00d4ff,0 0 14px rgba(0,212,255,0.3)}50%{opacity:.45;box-shadow:0 0 2px #00d4ff}}
+@keyframes ldpulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ══ TOPBAR ══ */
+#topbar{position:relative;z-index:15;display:flex;flex-direction:column;background:var(--bg2);border-bottom:1px solid var(--cb);flex-shrink:0;}
+#topbar-main{display:flex;align-items:center;justify-content:space-between;padding:8px 24px;gap:16px;}
+#logo-area{display:flex;align-items:center;gap:14px;flex-shrink:0;}
+.jarvis-svg{width:60px;height:60px;flex-shrink:0;}
+.logo-main{font-family:'Orbitron',monospace;font-size:17px;font-weight:900;color:var(--c);letter-spacing:5px;text-shadow:0 0 18px rgba(0,212,255,0.4);}
+.logo-sub{font-size:7px;color:var(--txd);letter-spacing:2px;margin-top:2px;}
+#status-row{display:flex;gap:18px;align-items:center;}
+.stat-item{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.stat-lbl{font-size:7px;color:var(--txd);letter-spacing:1.5px;}
+.stat-val{font-family:'Orbitron',monospace;font-size:11px;color:var(--c);}
+.stat-val.ok{color:var(--g);}.stat-val.warn{color:var(--amber);}.stat-val.err{color:var(--r);}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--g);box-shadow:0 0 7px var(--g);animation:ldpulse 1.6s ease-in-out infinite;flex-shrink:0;}
+.tog-btn{background:none;border:1px solid var(--cb);color:var(--txd);font-family:'Orbitron',monospace;font-size:8px;letter-spacing:1px;padding:5px 10px;cursor:pointer;transition:all .15s;flex-shrink:0;}
+.tog-btn:hover{border-color:var(--c);color:var(--c);}
+
+/* NEWS TICKER */
+#ticker-bar{display:flex;align-items:center;border-top:1px solid var(--cb);height:26px;overflow:hidden;background:rgba(0,5,12,0.8);}
+#ticker-label{font-size:8px;color:var(--c);letter-spacing:2px;padding:0 12px;border-right:1px solid var(--cb);white-space:nowrap;flex-shrink:0;font-family:'Orbitron',monospace;}
+#ticker-track{flex:1;overflow:hidden;}
+#ticker-inner{display:inline-flex;white-space:nowrap;animation:tickermove 80s linear infinite;}
+@keyframes tickermove{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.tick-item{display:inline-flex;align-items:center;gap:7px;padding:0 20px;font-size:9px;color:var(--txd);cursor:pointer;transition:color .15s;}
+.tick-item:hover{color:var(--tx);}
+.tick-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+.tick-score{font-family:'Orbitron',monospace;font-size:8px;flex-shrink:0;}
+#ticker-refresh{font-size:7px;color:var(--txdd);padding:0 10px;border-left:1px solid var(--cb);white-space:nowrap;flex-shrink:0;cursor:pointer;transition:color .15s;}
+#ticker-refresh:hover{color:var(--c);}
+#ticker-next{font-size:7px;color:var(--txdd);padding:0 8px;white-space:nowrap;flex-shrink:0;}
+
+/* LAYOUT */
+#layout{flex:1;display:flex;overflow:hidden;position:relative;z-index:5;}
+
+/* LEFT SIDEBAR */
+#sidebar-left{width:240px;flex-shrink:0;background:rgba(0,6,14,0.96);border-right:1px solid var(--cb);display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;transition:width .25s ease,opacity .25s ease;}
+#sidebar-left.collapsed{width:0;opacity:0;pointer-events:none;}
+#sidebar-left::-webkit-scrollbar{width:2px;}
+#sidebar-left::-webkit-scrollbar-thumb{background:var(--cb);}
+
+/* RIGHT SIDEBAR */
+#sidebar-right{width:280px;flex-shrink:0;background:rgba(0,6,14,0.96);border-left:1px solid var(--cb);display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;transition:width .25s ease,opacity .25s ease;}
+#sidebar-right.collapsed{width:0;opacity:0;pointer-events:none;}
+#sidebar-right::-webkit-scrollbar{width:2px;}
+#sidebar-right::-webkit-scrollbar-thumb{background:var(--cb);}
+
+/* SIDEBAR COMMON */
+.sb-section{padding:10px 14px;border-bottom:1px solid rgba(0,212,255,0.08);flex-shrink:0;}
+.sb-title{font-size:7px;color:var(--txd);letter-spacing:2px;margin-bottom:8px;font-family:'Orbitron',monospace;display:flex;justify-content:space-between;align-items:center;}
+.sb-title-btn{font-size:7px;color:var(--txd);background:none;border:none;cursor:pointer;font-family:'Share Tech Mono',monospace;transition:color .15s;}
+.sb-title-btn:hover{color:var(--c);}
+
+/* Clock */
+#sb-clock{font-family:'Orbitron',monospace;font-size:22px;font-weight:700;color:var(--c);text-shadow:0 0 14px rgba(0,212,255,0.3);letter-spacing:2px;}
+#sb-date{font-size:8px;color:var(--txd);letter-spacing:1px;margin-top:2px;}
+
+/* News list */
+.news-item{padding:6px 0;border-bottom:1px solid rgba(0,212,255,0.05);cursor:pointer;}
+.news-item:last-child{border-bottom:none;}
+.news-item:hover .ni-headline{color:var(--tx);}
+.ni-top{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:3px;}
+.ni-tag{font-size:7px;padding:1px 5px;border-radius:2px;flex-shrink:0;}
+.ni-score{font-family:'Orbitron',monospace;font-size:8px;flex-shrink:0;}
+.ni-headline{font-size:9px;color:var(--txd);line-height:1.5;transition:color .15s;}
+.brief-btn{width:100%;background:var(--c3);border:1px solid var(--cb);color:var(--c);font-family:'Orbitron',monospace;font-size:8px;letter-spacing:1px;padding:7px;cursor:pointer;transition:all .15s;margin-top:8px;}
+.brief-btn:hover{background:rgba(0,212,255,0.15);border-color:var(--c);}
+
+/* Memory */
+.mem-item{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(0,212,255,0.05);}
+.mem-item:last-child{border-bottom:none;}
+.mem-key{font-size:8px;color:var(--txd);}
+.mem-val{font-size:8px;color:var(--c);text-align:right;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* Session stats */
+.ss-row{display:flex;justify-content:space-between;padding:3px 0;}
+.ss-lbl{font-size:8px;color:var(--txd);}
+.ss-val{font-size:8px;color:var(--c);font-family:'Orbitron',monospace;}
+
+/* ── WEATHER ── */
+#weather-display{display:flex;flex-direction:column;gap:6px;}
+.wx-main{display:flex;align-items:center;justify-content:space-between;}
+.wx-temp{font-family:'Orbitron',monospace;font-size:28px;font-weight:700;color:var(--c);}
+.wx-icon{font-size:28px;}
+.wx-desc{font-size:9px;color:var(--txd);margin-top:2px;letter-spacing:.5px;}
+.wx-details{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px;}
+.wx-det{display:flex;flex-direction:column;}
+.wx-det-lbl{font-size:7px;color:var(--txdd);}
+.wx-det-val{font-size:9px;color:var(--tx);}
+.wx-search{display:flex;gap:5px;margin-top:8px;}
+#wx-city-inp{flex:1;background:rgba(0,10,24,0.9);border:none;border-bottom:1px solid var(--cb);padding:5px 8px;font-size:10px;color:var(--tx);font-family:'Share Tech Mono',monospace;outline:none;}
+#wx-city-inp:focus{border-bottom-color:var(--c);}
+#wx-city-btn{background:var(--c3);border:1px solid var(--cb);color:var(--c);font-size:8px;padding:5px 8px;cursor:pointer;font-family:'Share Tech Mono',monospace;}
+#wx-city-btn:hover{border-color:var(--c);}
+.wx-loading{font-size:9px;color:var(--txdd);}
+
+/* ── MAP ── */
+#map-container{position:relative;height:200px;background:#000c1a;border:1px solid var(--cb);overflow:hidden;}
+#map-frame{width:100%;height:100%;border:none;}
+.map-controls{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;}
+.map-btn{background:var(--c3);border:1px solid var(--cb);color:var(--txd);font-size:7px;padding:4px 8px;cursor:pointer;font-family:'Share Tech Mono',monospace;transition:all .15s;letter-spacing:.5px;}
+.map-btn:hover{border-color:var(--c);color:var(--c);}
+.map-btn.active{background:rgba(0,212,255,0.15);border-color:var(--c);color:var(--c);}
+.map-search{display:flex;gap:5px;margin-top:6px;}
+#map-search-inp{flex:1;background:rgba(0,10,24,0.9);border:none;border-bottom:1px solid var(--cb);padding:5px 8px;font-size:10px;color:var(--tx);font-family:'Share Tech Mono',monospace;outline:none;}
+#map-search-inp:focus{border-bottom-color:var(--c);}
+#map-search-btn{background:var(--c3);border:1px solid var(--cb);color:var(--c);font-size:8px;padding:5px 8px;cursor:pointer;font-family:'Share Tech Mono',monospace;}
+#map-search-btn:hover{border-color:var(--c);}
+#map-coords{font-size:7px;color:var(--txdd);margin-top:4px;letter-spacing:.5px;}
+
+/* ── TRANSLATOR ── */
+.trans-row{display:flex;gap:5px;margin-bottom:6px;align-items:center;}
+.trans-lbl{font-size:8px;color:var(--txd);flex-shrink:0;}
+#trans-lang{background:rgba(0,10,24,0.9);border:1px solid var(--cb);color:var(--tx);font-size:9px;padding:4px 6px;font-family:'Share Tech Mono',monospace;outline:none;cursor:pointer;flex:1;}
+#trans-inp{width:100%;background:rgba(0,10,24,0.9);border:1px solid var(--cb);border-bottom:1px solid var(--c);padding:7px 9px;font-size:11px;color:var(--tx);font-family:'Share Tech Mono',monospace;outline:none;resize:none;height:54px;}
+#trans-inp:focus{border-color:var(--c);}
+#trans-btn{width:100%;background:var(--c3);border:1px solid var(--cb);color:var(--c);font-family:'Orbitron',monospace;font-size:8px;letter-spacing:1px;padding:6px;cursor:pointer;transition:all .15s;margin-top:5px;}
+#trans-btn:hover{background:rgba(0,212,255,0.15);border-color:var(--c);}
+#trans-output{width:100%;min-height:40px;background:rgba(0,16,34,0.6);border:1px solid var(--cb);border-left:2px solid var(--c);padding:7px 9px;font-size:11px;color:var(--tx);line-height:1.6;margin-top:5px;font-family:'Share Tech Mono',monospace;}
+
+/* ── ANALYTICS ── */
+.an-topic{font-size:11px;color:var(--c);margin-bottom:6px;font-weight:500;}
+.an-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid rgba(0,212,255,0.05);}
+.an-row:last-child{border-bottom:none;}
+.an-lbl{font-size:8px;color:var(--txd);}
+.an-val{font-size:8px;color:var(--tx);text-align:right;max-width:140px;}
+.an-bar-wrap{margin:4px 0;}
+.an-bar-lbl{display:flex;justify-content:space-between;margin-bottom:2px;}
+.an-bar-lbl span{font-size:7px;color:var(--txd);}
+.an-bar-track{height:3px;background:rgba(0,212,255,0.08);border-radius:1px;overflow:hidden;}
+.an-bar-fill{height:100%;border-radius:1px;transition:width .8s ease;background:var(--c);}
+#an-ask-btn{width:100%;background:var(--c3);border:1px solid var(--cb);color:var(--c);font-family:'Orbitron',monospace;font-size:8px;letter-spacing:1px;padding:6px;cursor:pointer;transition:all .15s;margin-top:8px;}
+#an-ask-btn:hover{background:rgba(0,212,255,0.15);border-color:var(--c);}
+
+/* ── MAIN CHAT ── */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+.divider{display:flex;align-items:center;gap:8px;padding:3px 18px;opacity:.15;flex-shrink:0;}
+.dline{flex:1;height:.5px;background:var(--c);}
+.dlbl{font-size:7px;color:var(--c);letter-spacing:1.5px;white-space:nowrap;}
+#chat-wrap{flex:1;overflow-y:auto;padding:12px 18px;display:flex;flex-direction:column;gap:12px;}
+#chat-wrap::-webkit-scrollbar{width:2px;}
+#chat-wrap::-webkit-scrollbar-thumb{background:var(--cb);}
+.msg{display:flex;flex-direction:column;gap:4px;max-width:90%;}
+.msg.user{align-self:flex-end;align-items:flex-end;}
+.msg.jarvis{align-self:flex-start;align-items:flex-start;}
+.msg-meta{display:flex;align-items:center;gap:7px;}
+.msg-src{font-size:8px;letter-spacing:1.5px;}
+.msg.jarvis .msg-src{color:rgba(0,212,255,0.38);}
+.msg.user .msg-src{color:rgba(0,255,157,0.38);}
+.msg-ts{font-size:7px;color:rgba(255,255,255,0.1);}
+.bubble{padding:10px 15px;font-size:13px;line-height:1.9;}
+.msg.jarvis .bubble{background:rgba(0,14,30,0.94);border:1px solid var(--cb);border-left:2px solid var(--c);color:var(--tx);clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px));}
+.msg.user .bubble{background:rgba(0,20,10,0.94);border:1px solid rgba(0,255,157,0.14);border-right:2px solid var(--g);color:#c8ffe8;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);text-align:right;}
+.t-dots{display:flex;gap:5px;align-items:center;padding:11px 15px;background:rgba(0,14,30,0.94);border:1px solid var(--cb);border-left:2px solid var(--c);clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px));}
+.td{width:5px;height:5px;border-radius:50%;background:var(--c);animation:tdot 1.2s infinite;}
+.td:nth-child(2){animation-delay:.22s}.td:nth-child(3){animation-delay:.44s}
+@keyframes tdot{0%,80%,100%{opacity:.12;transform:scale(.7)}40%{opacity:1;transform:scale(1.2);box-shadow:0 0 5px var(--c)}}
+.srch-row{align-self:flex-start;display:flex;align-items:center;gap:10px;font-size:9px;color:rgba(0,212,255,0.45);letter-spacing:1.5px;}
+.srch-bar{width:70px;height:1px;overflow:hidden;background:rgba(0,212,255,0.1);}
+.srch-fill{height:100%;background:var(--c);animation:sfill 1s ease-in-out infinite alternate;}
+@keyframes sfill{0%{width:0%}100%{width:100%}}
+
+/* BOTTOM */
+#botbar{position:relative;z-index:10;padding:9px 20px 12px;border-top:1px solid var(--cb);background:var(--bg2);flex-shrink:0;}
+#inp-row{display:flex;gap:9px;align-items:center;}
+.pfx{font-family:'Orbitron',monospace;font-size:11px;color:var(--c);flex-shrink:0;}
+#inp{flex:1;background:rgba(0,10,24,0.9);border:none;border-bottom:1px solid var(--c);border-left:1px solid var(--cb);padding:9px 13px;font-size:13px;color:#dff5ff;font-family:'Share Tech Mono',monospace;outline:none;transition:border-color .15s;clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);}
+#inp::placeholder{color:rgba(0,212,255,0.18);}
+#inp:focus{border-bottom-color:#00ffff;}
+#sbtn{background:rgba(0,212,255,0.09);border:1px solid var(--c);padding:9px 18px;font-size:9px;color:var(--c);cursor:pointer;font-family:'Orbitron',monospace;letter-spacing:1.5px;transition:all .15s;clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);}
+#sbtn:hover{background:rgba(0,212,255,0.22);color:#fff;}
+#sbtn:disabled{opacity:.22;cursor:not-allowed;}
+#ft-row{display:flex;justify-content:space-between;margin-top:6px;}
+.ft-txt{font-size:7px;color:var(--txdd);letter-spacing:1.5px;}
+#clr{font-size:7px;color:var(--txdd);background:none;border:none;cursor:pointer;font-family:'Share Tech Mono',monospace;letter-spacing:1.5px;transition:color .15s;}
+#clr:hover{color:var(--r);}
+#pwr{display:flex;gap:2px;height:2px;margin-top:5px;}
+.pb{flex:1;height:2px;background:var(--c);opacity:.08;border-radius:1px;animation:pb 3s ease-in-out infinite;}
+.pb:nth-child(2n){animation-delay:.4s;}.pb:nth-child(3n){animation-delay:.9s;}
+@keyframes pb{0%,100%{opacity:.08}50%{opacity:.02}}
+
+/* OVERLAY */
+#overlay{position:fixed;inset:0;background:rgba(0,5,12,0.99);z-index:200;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;}
+.ov-title{font-family:'Orbitron',monospace;font-size:22px;font-weight:900;color:var(--c);letter-spacing:7px;text-shadow:0 0 24px rgba(0,212,255,0.5);}
+.ov-sub{font-size:8px;color:var(--txd);letter-spacing:3px;}
+.ov-desc{font-size:11px;color:rgba(192,232,255,0.5);text-align:center;max-width:420px;line-height:2;}
+.ov-row{display:flex;gap:8px;width:420px;}
+#key-inp{flex:1;background:rgba(0,10,24,0.98);border:1px solid var(--cb);border-bottom:1px solid var(--c);padding:10px 14px;font-size:13px;color:#e0f6ff;font-family:'Share Tech Mono',monospace;outline:none;}
+#key-inp::placeholder{color:rgba(0,212,255,0.2);}
+#key-btn{background:rgba(0,212,255,0.1);border:1px solid var(--c);padding:10px 20px;font-size:9px;color:var(--c);cursor:pointer;font-family:'Orbitron',monospace;letter-spacing:2px;transition:all .15s;}
+#key-btn:hover{background:rgba(0,212,255,0.25);color:#fff;}
+#key-err{font-size:9px;color:var(--r);letter-spacing:1px;display:none;margin-top:-8px;}
+.ov-note{font-size:8px;color:rgba(192,232,255,0.16);text-align:center;max-width:380px;line-height:1.9;}
+</style>
+</head>
+<body>
+<div id="scan"></div>
+<div class="cn tl"></div><div class="cn tr"></div><div class="cn bl"></div><div class="cn br"></div>
+
+<!-- OVERLAY -->
+<div id="overlay">
+  <div style="margin-bottom:4px">
+    <svg width="96" height="96" viewBox="0 0 100 100">
+      <g style="animation:spin 24s linear infinite;transform-origin:50px 50px">
+        <circle cx="50" cy="50" r="47" fill="none" stroke="rgba(0,212,255,0.2)" stroke-width=".5"/>
+        <g id="ov-ticks"></g>
+      </g>
+      <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(0,212,255,0.07)" stroke-width="7"/>
+      <path d="M50,10 A40,40 0 0,1 90,50" fill="none" stroke="#00d4ff" stroke-width="3" stroke-linecap="round" style="filter:drop-shadow(0 0 4px #00d4ff)"/>
+      <path d="M90,50 A40,40 0 0,1 64,85" fill="none" stroke="#00d4ff" stroke-width="2" stroke-linecap="round" opacity=".4"/>
+      <path d="M36,85 A40,40 0 0,1 10,50" fill="none" stroke="#00d4ff" stroke-width="2" stroke-linecap="round" opacity=".25"/>
+      <circle cx="50" cy="10" r="1.5" fill="#00d4ff"/>
+      <g style="animation:rspin 16s linear infinite;transform-origin:50px 50px">
+        <circle cx="50" cy="50" r="30" fill="none" stroke="rgba(0,212,255,0.14)" stroke-width=".5" stroke-dasharray="3 4"/>
+      </g>
+      <circle cx="50" cy="50" r="26" fill="#000d1e" stroke="#00d4ff" stroke-width="1" style="filter:drop-shadow(0 0 8px rgba(0,212,255,0.35))"/>
+      <circle cx="50" cy="50" r="22" fill="none" stroke="rgba(0,212,255,0.15)" stroke-width=".5"/>
+      <circle cx="50" cy="50" r="5" fill="rgba(0,212,255,0.12)" style="animation:corepulse 2s ease-in-out infinite"/>
+      <circle cx="50" cy="50" r="2.5" fill="#00d4ff" style="animation:corepulse 2s ease-in-out infinite"/>
+      <text x="50" y="53" text-anchor="middle" dominant-baseline="middle" font-family="Orbitron,monospace" font-size="8" font-weight="700" fill="white" letter-spacing="2">J.A.R.V.I.S</text>
+    </svg>
+  </div>
+  <div class="ov-title">J.A.R.V.I.S</div>
+  <div class="ov-sub">SOUIED INDUSTRIES · MARK II</div>
+  <div class="ov-desc">Authentication required to initialise all systems.<br>Enter your Anthropic API key to proceed.<br><span style="color:rgba(0,212,255,0.32);font-size:10px;">console.anthropic.com → API Keys → Create Key</span></div>
+  <div class="ov-row">
+    <input id="key-inp" type="password" placeholder="sk-ant-..." autocomplete="off"/>
+    <button id="key-btn">INIT</button>
+  </div>
+  <div id="key-err">Invalid key — Anthropic keys begin with sk-ant-</div>
+  <div class="ov-note">Key stored in session memory only. Never written to disk.</div>
+</div>
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <div id="topbar-main">
+    <div id="logo-area">
+      <svg class="jarvis-svg" viewBox="0 0 100 100">
+        <g style="animation:spin 24s linear infinite;transform-origin:50px 50px">
+          <circle cx="50" cy="50" r="47" fill="none" stroke="rgba(0,212,255,0.2)" stroke-width=".5"/>
+          <g id="main-ticks"></g>
+        </g>
+        <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(0,212,255,0.07)" stroke-width="7"/>
+        <path d="M50,10 A40,40 0 0,1 90,50" fill="none" stroke="#00d4ff" stroke-width="3" stroke-linecap="round" style="filter:drop-shadow(0 0 4px #00d4ff)"/>
+        <path d="M90,50 A40,40 0 0,1 64,85" fill="none" stroke="#00d4ff" stroke-width="2" stroke-linecap="round" opacity=".4"/>
+        <path d="M36,85 A40,40 0 0,1 10,50" fill="none" stroke="#00d4ff" stroke-width="2" stroke-linecap="round" opacity=".25"/>
+        <circle cx="50" cy="10" r="1.5" fill="#00d4ff"/>
+        <g style="animation:rspin 16s linear infinite;transform-origin:50px 50px">
+          <circle cx="50" cy="50" r="30" fill="none" stroke="rgba(0,212,255,0.14)" stroke-width=".5" stroke-dasharray="3 4"/>
+        </g>
+        <circle cx="50" cy="50" r="26" fill="#000d1e" stroke="#00d4ff" stroke-width="1" style="filter:drop-shadow(0 0 7px rgba(0,212,255,0.3))"/>
+        <circle cx="50" cy="50" r="22" fill="none" stroke="rgba(0,212,255,0.14)" stroke-width=".5"/>
+        <circle cx="50" cy="50" r="5" fill="rgba(0,212,255,0.1)" style="animation:corepulse 2s ease-in-out infinite"/>
+        <circle cx="50" cy="50" r="2.5" fill="#00d4ff" style="animation:corepulse 2s ease-in-out infinite"/>
+        <text x="50" y="53" text-anchor="middle" dominant-baseline="middle" font-family="Orbitron,monospace" font-size="8" font-weight="700" fill="white" letter-spacing="2">J.A.R.V.I.S</text>
+      </svg>
+      <div>
+        <div class="logo-main">J.A.R.V.I.S</div>
+        <div class="logo-sub">SOUIED INDUSTRIES · MARK II</div>
+      </div>
+    </div>
+    <div id="status-row">
+      <div class="stat-item"><span class="stat-lbl">SYSTEM</span><span class="stat-val ok" id="st-sys">ONLINE</span></div>
+      <div class="stat-item"><span class="stat-lbl">RESPONSE</span><span class="stat-val" id="st-ms">— ms</span></div>
+      <div class="stat-item"><span class="stat-lbl">EXCHANGES</span><span class="stat-val" id="st-exc">000</span></div>
+      <div class="stat-item"><span class="stat-lbl">MEMORY</span><span class="stat-val ok" id="st-mem">—</span></div>
+      <div class="stat-item"><span class="stat-lbl">SEARCH</span><span class="stat-val ok" id="st-sch">ARMED</span></div>
+      <div class="stat-item"><span class="stat-lbl">NEWS</span><span class="stat-val" id="st-news">INIT</span></div>
+      <div class="stat-item"><span class="stat-lbl">NEXT REFRESH</span><span class="stat-val" id="st-next">5:00</span></div>
+      <div class="live-dot"></div>
+      <button class="tog-btn" id="left-toggle">◀ INTEL</button>
+      <button class="tog-btn" id="right-toggle">TOOLS ▶</button>
+    </div>
+  </div>
+  <div id="ticker-bar">
+    <div id="ticker-label">LIVE INTEL</div>
+    <div id="ticker-track"><div id="ticker-inner"><span style="color:var(--txdd);font-size:9px;padding:0 20px">Initialising intelligence feeds...</span></div></div>
+    <div id="ticker-next" id="ticker-countdown"></div>
+    <div id="ticker-refresh" onclick="fetchNews(true)">↻</div>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div id="layout">
+
+<!-- LEFT SIDEBAR — INTEL -->
+<div id="sidebar-left">
+  <div class="sb-section">
+    <div class="sb-title">LOCAL TIME</div>
+    <div id="sb-clock">00:00:00</div>
+    <div id="sb-date"></div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-title">PRIORITY INTELLIGENCE <button class="sb-title-btn" onclick="fetchNews(true)">↻ REFRESH</button></div>
+    <div id="sb-news-list"><div style="font-size:8px;color:var(--txdd)">Loading feeds...</div></div>
+    <button class="brief-btn" onclick="requestNewsBrief()">REQUEST FULL BRIEFING</button>
+  </div>
+  <div class="sb-section">
+    <div class="sb-title">KNOWN ABOUT YOU</div>
+    <div id="sb-memory"><div style="font-size:8px;color:var(--txdd)">No data yet — tell JARVIS your name</div></div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-title">SESSION</div>
+    <div class="ss-row"><span class="ss-lbl">Uptime</span><span class="ss-val" id="sb-uptime">00:00:00</span></div>
+    <div class="ss-row"><span class="ss-lbl">Exchanges</span><span class="ss-val" id="sb-exc">0</span></div>
+    <div class="ss-row"><span class="ss-lbl">Searches</span><span class="ss-val" id="sb-searches">0</span></div>
+    <div class="ss-row"><span class="ss-lbl">News refreshes</span><span class="ss-val" id="sb-newshits">0</span></div>
+  </div>
+</div>
+
+<!-- MAIN CHAT -->
+<div id="main">
+  <div class="divider"><div class="dline"></div><span class="dlbl">SESSION · <span id="s-date"></span></span><div class="dline"></div></div>
+  <div id="chat-wrap"></div>
+</div>
+
+<!-- RIGHT SIDEBAR — TOOLS -->
+<div id="sidebar-right">
+
+  <!-- Weather -->
+  <div class="sb-section">
+    <div class="sb-title">WEATHER INTELLIGENCE</div>
+    <div id="weather-display">
+      <div class="wx-loading">Acquiring location...</div>
+    </div>
+    <div class="wx-search">
+      <input id="wx-city-inp" placeholder="Search any city..." autocomplete="off"/>
+      <button id="wx-city-btn" onclick="fetchWeatherCity()">GO</button>
+    </div>
+  </div>
+
+  <!-- Map -->
+  <div class="sb-section">
+    <div class="sb-title">SATELLITE & NAVIGATION</div>
+    <div id="map-container">
+      <iframe id="map-frame" src="about:blank" allowfullscreen></iframe>
+    </div>
+    <div class="map-controls">
+      <button class="map-btn active" id="btn-street" onclick="setMapType('street')">MAP</button>
+      <button class="map-btn" id="btn-satellite" onclick="setMapType('satellite')">SATELLITE</button>
+      <button class="map-btn" id="btn-mypos" onclick="goToMyLocation()">📍 MY LOCATION</button>
+    </div>
+    <!-- Origin -->
+    <div style="margin-top:8px;">
+      <div style="font-size:7px;color:var(--txd);letter-spacing:1px;margin-bottom:3px;">FROM</div>
+      <div style="display:flex;gap:5px;">
+        <input id="map-from-inp" placeholder="Your location or address..." autocomplete="off" style="flex:1;background:rgba(0,10,24,0.9);border:none;border-bottom:1px solid var(--cb);padding:5px 8px;font-size:10px;color:var(--tx);font-family:'Share Tech Mono',monospace;outline:none;" onfocus="this.style.borderColor='var(--c)'" onblur="this.style.borderColor='var(--cb)'"/>
+        <button onclick="useMyLocationAsFrom()" style="background:var(--c3);border:1px solid var(--cb);color:var(--txd);font-size:8px;padding:5px 7px;cursor:pointer;font-family:'Share Tech Mono',monospace;white-space:nowrap;" title="Use my location">📍</button>
+      </div>
+    </div>
+    <!-- Destination -->
+    <div style="margin-top:6px;">
+      <div style="font-size:7px;color:var(--txd);letter-spacing:1px;margin-bottom:3px;">TO</div>
+      <div style="display:flex;gap:5px;">
+        <input id="map-to-inp" placeholder="Enter destination..." autocomplete="off" style="flex:1;background:rgba(0,10,24,0.9);border:none;border-bottom:1px solid var(--cb);padding:5px 8px;font-size:10px;color:var(--tx);font-family:'Share Tech Mono',monospace;outline:none;" onfocus="this.style.borderColor='var(--c)'" onblur="this.style.borderColor='var(--cb)'"/>
+        <button onclick="getDirections()" style="background:rgba(0,212,255,0.12);border:1px solid var(--c);color:var(--c);font-size:8px;padding:5px 9px;cursor:pointer;font-family:'Orbitron',monospace;letter-spacing:1px;">GO</button>
+      </div>
+    </div>
+    <!-- Quick destinations -->
+    <div style="margin-top:6px;">
+      <div style="font-size:7px;color:var(--txd);letter-spacing:1px;margin-bottom:4px;">QUICK NAVIGATE</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;">
+        <button class="map-btn" onclick="quickNav('Regina, Saskatchewan')">Regina</button>
+        <button class="map-btn" onclick="quickNav('Calgary, Alberta')">Calgary</button>
+        <button class="map-btn" onclick="quickNav('Beirut, Lebanon')">Beirut</button>
+        <button class="map-btn" onclick="quickNav('Ottawa, Canada')">Ottawa</button>
+      </div>
+    </div>
+    <div id="map-coords" style="font-size:7px;color:var(--txdd);margin-top:5px;letter-spacing:.5px;"></div>
+    <div id="map-status" style="font-size:8px;color:var(--txd);margin-top:4px;min-height:14px;"></div>
+    <div id="directions-panel" style="margin-top:6px;max-height:200px;overflow-y:auto;"></div>
+    <style>#directions-panel::-webkit-scrollbar{width:2px}#directions-panel::-webkit-scrollbar-thumb{background:var(--cb)}</style>
+  </div>
+
+  <!-- Translator -->
+  <div class="sb-section">
+    <div class="sb-title">LANGUAGE TRANSLATION</div>
+    <div class="trans-row">
+      <span class="trans-lbl">TARGET:</span>
+      <select id="trans-lang">
+        <option value="Arabic">Arabic</option>
+        <option value="French">French</option>
+        <option value="Spanish">Spanish</option>
+        <option value="German">German</option>
+        <option value="Chinese">Chinese (Mandarin)</option>
+        <option value="Japanese">Japanese</option>
+        <option value="Portuguese">Portuguese</option>
+        <option value="Russian">Russian</option>
+        <option value="Italian">Italian</option>
+        <option value="Korean">Korean</option>
+        <option value="Turkish">Turkish</option>
+        <option value="Hindi">Hindi</option>
+        <option value="Persian">Persian (Farsi)</option>
+        <option value="Amharic">Amharic</option>
+        <option value="Swahili">Swahili</option>
+        <option value="Urdu">Urdu</option>
+      </select>
+    </div>
+    <textarea id="trans-inp" placeholder="Enter text to translate..."></textarea>
+    <button id="trans-btn" onclick="translate()">TRANSLATE</button>
+    <div id="trans-output" style="display:none"></div>
+  </div>
+
+  <!-- Topic Analytics -->
+  <div class="sb-section">
+    <div class="sb-title">CONVERSATION ANALYTICS</div>
+    <div id="analytics-display">
+      <div style="font-size:8px;color:var(--txdd)">Start a conversation to generate analytics</div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- BOTTOM -->
+<div id="botbar">
+  <div id="inp-row">
+    <span class="pfx">&gt;_</span>
+    <input id="inp" placeholder="Awaiting your command, sir..." autocomplete="off" spellcheck="false"/>
+    <button id="sbtn">TRANSMIT</button>
+  </div>
+  <div id="ft-row">
+    <span class="ft-txt">SOUIED INDUSTRIES // MARK II // CLASSIFIED</span>
+    <button id="clr">[ WIPE SESSION ]</button>
+  </div>
+  <div id="pwr">
+    <div class="pb"></div><div class="pb"></div><div class="pb"></div><div class="pb"></div>
+    <div class="pb"></div><div class="pb"></div><div class="pb"></div><div class="pb"></div>
+    <div class="pb"></div><div class="pb"></div><div class="pb"></div><div class="pb"></div>
+    <div class="pb"></div><div class="pb"></div><div class="pb"></div><div class="pb"></div>
+    <div class="pb"></div><div class="pb"></div><div class="pb"></div><div class="pb"></div>
+    <div class="pb"></div><div class="pb"></div><div class="pb"></div><div class="pb"></div>
+  </div>
+</div>
+
+<script>
+const MODEL='claude-sonnet-4-20250514';
+const MAX_HISTORY=24;
+const NEWS_REFRESH_MS=5*60*1000;
+const NEWS_WEIGHTS=[
+  {keywords:['lebanon','lebanese','beirut'],score:3.0,tag:'LEBANON',color:'#ff6b35'},
+  {keywords:['middle east','syria','iran','iraq','israel','gaza','palestine','hamas','hezbollah','yemen','saudi','jordan'],score:3.0,tag:'MIDDLE EAST',color:'#ff6b35'},
+  {keywords:['regina','saskatchewan'],score:2.5,tag:'REGINA',color:'#00d4ff'},
+  {keywords:['catastrophe','catastrophic','historic','unprecedented','world war','nuclear','massive disaster'],score:2.5,tag:'MAJOR',color:'#ff3c3c'},
+  {keywords:['canada','canadian','ottawa','toronto','montreal','vancouver','alberta','ontario','quebec'],score:2.0,tag:'CANADA',color:'#00ff9d'},
+  {keywords:['calgary'],score:2.0,tag:'CALGARY',color:'#00d4ff'},
+  {keywords:['united states','usa','america','washington','new york','trump','congress','white house'],score:1.5,tag:'USA',color:'#ffb300'},
+  {keywords:['world','international','global','united nations','nato'],score:1.5,tag:'WORLD',color:'#c0e8ff'},
+  {keywords:['soccer','football','fifa','mls','premier league','champions league','world cup','messi','ronaldo'],score:1.0,tag:'SOCCER',color:'#00ff9d'},
+  {keywords:['boxing','ufc','mma','fight','knockout','bout','conor','fury','wilder'],score:0.5,tag:'COMBAT',color:'#ff3c3c'},
+];
+
+function scoreHeadline(h){
+  const l=h.toLowerCase();
+  let best={score:0.5,tag:'NEWS',color:'#c0e8ff'};
+  for(const w of NEWS_WEIGHTS){if(w.keywords.some(k=>l.includes(k))&&w.score>best.score)best=w;}
+  return best;
+}
+
+let KEY='',history=[],exc=0,searchHits=0,newsHits=0,busy=false;
+let persistMemory={},newsItems=[],userLat=null,userLon=null,mapType='satellite';
+let newsCountdown=NEWS_REFRESH_MS/1000;
+const startTime=Date.now();
+const chat=document.getElementById('chat-wrap');
+const inp=document.getElementById('inp');
+const sbtn=document.getElementById('sbtn');
+
+document.getElementById('s-date').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}).toUpperCase();
+
+// Ticks
+function drawTicks(id,cx,cy,r,n){
+  const el=document.getElementById(id);if(!el)return;
+  for(let i=0;i<n;i++){
+    const a=(i/n)*2*Math.PI-Math.PI/2,maj=i%5===0,len=maj?4:2;
+    const x1=cx+r*Math.cos(a),y1=cy+r*Math.sin(a),x2=cx+(r-len)*Math.cos(a),y2=cy+(r-len)*Math.sin(a);
+    const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+    l.setAttribute('x1',x1);l.setAttribute('y1',y1);l.setAttribute('x2',x2);l.setAttribute('y2',y2);
+    l.setAttribute('stroke',`rgba(0,212,255,${maj?0.65:0.3})`);l.setAttribute('stroke-width',maj?0.8:0.4);
+    el.appendChild(l);
+  }
+}
+drawTicks('main-ticks',50,50,47,72);
+drawTicks('ov-ticks',50,50,47,72);
+
+// Clock
+function updateClock(){
+  const now=new Date();
+  document.getElementById('sb-clock').textContent=now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('sb-date').textContent=now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toUpperCase();
+  const up=Math.floor((Date.now()-startTime)/1000);
+  const h=String(Math.floor(up/3600)).padStart(2,'0'),m=String(Math.floor((up%3600)/60)).padStart(2,'0'),s=String(up%60).padStart(2,'0');
+  const el=document.getElementById('sb-uptime');if(el)el.textContent=`${h}:${m}:${s}`;
+}
+setInterval(updateClock,1000);updateClock();
+
+// News countdown
+setInterval(()=>{
+  newsCountdown--;
+  if(newsCountdown<=0){newsCountdown=NEWS_REFRESH_MS/1000;if(KEY)fetchNews();}
+  const m=String(Math.floor(newsCountdown/60)).padStart(1,'0'),s=String(newsCountdown%60).padStart(2,'0');
+  const el=document.getElementById('st-next');if(el)el.textContent=`${m}:${s}`;
+},1000);
+
+// Persistent memory
+function loadMem(){try{const s=localStorage.getItem('jv2_mem');if(s){persistMemory=JSON.parse(s);renderMem();}}catch(e){}}
+function saveMem(){try{localStorage.setItem('jv2_mem',JSON.stringify(persistMemory));renderMem();}catch(e){}}
+function renderMem(){
+  const el=document.getElementById('sb-memory');
+  const keys=Object.keys(persistMemory);
+  if(!keys.length){el.innerHTML='<div style="font-size:8px;color:var(--txdd)">Tell JARVIS your name, location, or interests</div>';return;}
+  el.innerHTML=keys.map(k=>`<div class="mem-item"><span class="mem-key">${k}</span><span class="mem-val">${persistMemory[k]}</span></div>`).join('');
+  document.getElementById('st-mem').textContent=keys.length+' FACTS';
+}
+function memContext(){
+  const k=Object.keys(persistMemory);
+  if(!k.length)return'';
+  return'\n\n[PERSISTENT MEMORY]:\n'+k.map(k=>`${k}: ${persistMemory[k]}`).join('\n');
+}
+function extractMem(msg){
+  const t=msg.toLowerCase();
+  const name=t.match(/(?:my name is|i(?:'m| am) called|call me)\s+([a-zA-Z]+)/i);if(name){persistMemory['name']=name[1];saveMem();}
+  const loc=t.match(/(?:i(?:'m| am) from|i live in|i(?:'m| am) in|based in)\s+([a-zA-Z\s]+?)(?:\.|,|$)/i);if(loc){persistMemory['location']=loc[1].trim();saveMem();}
+  const job=t.match(/(?:i(?:'m| am) a|i work as a?)\s+([a-zA-Z\s]+?)(?:\.|,|$)/i);if(job){persistMemory['occupation']=job[1].trim();saveMem();}
+  const age=t.match(/i(?:'m| am)\s+(\d{1,2})\s+years? old/i);if(age){persistMemory['age']=age[1];saveMem();}
+}
+
+// Sidebar toggles
+document.getElementById('left-toggle').onclick=()=>{
+  const s=document.getElementById('sidebar-left');
+  s.classList.toggle('collapsed');
+  document.getElementById('left-toggle').textContent=s.classList.contains('collapsed')?'▶ INTEL':'◀ INTEL';
+};
+document.getElementById('right-toggle').onclick=()=>{
+  const s=document.getElementById('sidebar-right');
+  s.classList.toggle('collapsed');
+  document.getElementById('right-toggle').textContent=s.classList.contains('collapsed')?'◀ TOOLS':'TOOLS ▶';
+};
+
+// ── WEATHER ──
+const WX_ICONS={0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',51:'🌦️',53:'🌦️',55:'🌧️',61:'🌧️',63:'🌧️',65:'🌧️',71:'🌨️',73:'🌨️',75:'❄️',80:'🌦️',81:'🌧️',82:'⛈️',95:'⛈️',99:'⛈️'};
+const WX_DESC={0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Foggy',48:'Depositing rime fog',51:'Light drizzle',53:'Moderate drizzle',55:'Dense drizzle',61:'Slight rain',63:'Moderate rain',65:'Heavy rain',71:'Slight snow',73:'Moderate snow',75:'Heavy snow',80:'Slight showers',81:'Moderate showers',82:'Violent showers',95:'Thunderstorm',99:'Thunderstorm with hail'};
+
+async function fetchWeather(lat,lon,label){
+  try{
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,apparent_temperature&wind_speed_unit=kmh&temperature_unit=celsius`);
+    const d=await r.json();
+    const c=d.current;
+    const code=c.weather_code;
+    const icon=WX_ICONS[code]||'🌡️';
+    const desc=WX_DESC[code]||'Unknown';
+    document.getElementById('weather-display').innerHTML=`
+      <div class="wx-main">
+        <div>
+          <div class="wx-temp">${Math.round(c.temperature_2m)}°C</div>
+          <div style="font-size:8px;color:var(--txd)">Feels like ${Math.round(c.apparent_temperature)}°C</div>
+        </div>
+        <div style="font-size:32px">${icon}</div>
+      </div>
+      <div class="wx-desc">${desc.toUpperCase()} · ${label}</div>
+      <div class="wx-details">
+        <div class="wx-det"><span class="wx-det-lbl">HUMIDITY</span><span class="wx-det-val">${c.relative_humidity_2m}%</span></div>
+        <div class="wx-det"><span class="wx-det-lbl">WIND</span><span class="wx-det-val">${Math.round(c.wind_speed_10m)} km/h</span></div>
+      </div>`;
+  }catch(e){document.getElementById('weather-display').innerHTML='<div class="wx-loading">Weather data unavailable</div>';}
+}
+
+async function fetchWeatherCity(){
+  const city=document.getElementById('wx-city-inp').value.trim();
+  if(!city)return;
+  document.getElementById('weather-display').innerHTML='<div class="wx-loading">Locating...</div>';
+  try{
+    const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en`);
+    const d=await r.json();
+    if(!d.results||!d.results.length){document.getElementById('weather-display').innerHTML='<div class="wx-loading">City not found</div>';return;}
+    const loc=d.results[0];
+    await fetchWeather(loc.latitude,loc.longitude,loc.name+', '+(loc.country_code||''));
+    loadMap(loc.latitude,loc.longitude);
+  }catch(e){document.getElementById('weather-display').innerHTML='<div class="wx-loading">Error fetching data</div>';}
+}
+
+document.getElementById('wx-city-inp').addEventListener('keydown',e=>{if(e.key==='Enter')fetchWeatherCity();});
+
+// ── MAP ──
+function loadMap(lat,lon,zoom=14){
+  const frame=document.getElementById('map-frame');
+  const delta=zoom===14?0.04:0.08;
+  const layer=mapType==='satellite'?'hot':'mapnik';
+  frame.src=`https://www.openstreetmap.org/export/embed.html?bbox=${lon-delta},${lat-delta},${lon+delta},${lat+delta}&layer=${layer}&marker=${lat},${lon}`;
+  document.getElementById('map-coords').textContent=`LAT: ${lat.toFixed(4)} · LON: ${lon.toFixed(4)}`;
+}
+
+function setMapType(type){
+  mapType=type;
+  document.getElementById('btn-satellite').classList.toggle('active',type==='satellite');
+  document.getElementById('btn-street').classList.toggle('active',type==='street');
+  if(userLat)loadMap(userLat,userLon);
+}
+
+function goToMyLocation(){
+  if(userLat){loadMap(userLat,userLon);document.getElementById('map-from-inp').value='My Location';return;}
+  if(navigator.geolocation){
+    document.getElementById('map-status').textContent='Acquiring GPS...';
+    navigator.geolocation.getCurrentPosition(pos=>{
+      userLat=pos.coords.latitude;userLon=pos.coords.longitude;
+      loadMap(userLat,userLon);
+      fetchWeather(userLat,userLon,'Your Location');
+      document.getElementById('map-from-inp').value='My Location';
+      document.getElementById('map-status').textContent='Location acquired.';
+    },()=>{
+      userLat=50.4452;userLon=-104.6189;// Regina default
+      loadMap(userLat,userLon);
+      document.getElementById('map-status').textContent='GPS unavailable — showing Regina.';
+    });
+  }
+}
+
+function useMyLocationAsFrom(){
+  if(userLat){document.getElementById('map-from-inp').value='My Location';return;}
+  goToMyLocation();
+}
+
+async function geocode(q){
+  // Nominatim — much better than open-meteo for place/business search
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1&addressdetails=1`,{headers:{'Accept-Language':'en','User-Agent':'JARVIS-Mark2'}});
+    const d=await r.json();
+    if(d&&d.length){
+      return{
+        lat:parseFloat(d[0].lat),
+        lon:parseFloat(d[0].lon),
+        name:d[0].display_name.split(',').slice(0,3).join(', ')
+      };
+    }
+  }catch(e){}
+  return null;
+}
+
+async function getOSRMRoute(fromLat,fromLon,toLat,toLon){
+  // OSRM — free real road routing with turn by turn steps
+  try{
+    const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${fromLon},${fromLat};${toLon},${toLat}?overview=full&steps=true&annotations=false`);
+    const d=await r.json();
+    if(d.code==='Ok'&&d.routes&&d.routes.length){
+      return d.routes[0];
+    }
+  }catch(e){}
+  return null;
+}
+
+async function getDirections(){
+  const fromVal=document.getElementById('map-from-inp').value.trim();
+  const toVal=document.getElementById('map-to-inp').value.trim();
+  if(!toVal){setMapStatus('Enter a destination, sir.');return;}
+  setMapStatus('Calculating route...');
+  document.getElementById('directions-panel').innerHTML='';
+
+  try{
+    // Resolve FROM
+    let fromLat=userLat,fromLon=userLon,fromName='Your Location';
+    if(fromVal&&fromVal!=='My Location'){
+      const fromGeo=await geocode(fromVal);
+      if(!fromGeo){setMapStatus('Could not locate origin. Try a full address.');return;}
+      fromLat=fromGeo.lat;fromLon=fromGeo.lon;fromName=fromGeo.name;
+    }
+    if(!fromLat){setMapStatus('Set your starting location first.');return;}
+
+    // Resolve TO via Nominatim
+    setMapStatus('Locating destination...');
+    const toGeo=await geocode(toVal);
+    if(!toGeo){setMapStatus('Destination not found. Try adding a city name e.g. "Tommy Guns Regina".');return;}
+
+    // Get OSRM route
+    setMapStatus('Computing road route...');
+    const route=await getOSRMRoute(fromLat,fromLon,toGeo.lat,toGeo.lon);
+
+    // Load map showing both points
+    const minLat=Math.min(fromLat,toGeo.lat)-0.01;
+    const maxLat=Math.max(fromLat,toGeo.lat)+0.01;
+    const minLon=Math.min(fromLon,toGeo.lon)-0.01;
+    const maxLon=Math.max(fromLon,toGeo.lon)+0.01;
+    const frame=document.getElementById('map-frame');
+    frame.src=`https://www.openstreetmap.org/export/embed.html?bbox=${minLon},${minLat},${maxLon},${maxLat}&layer=mapnik&marker=${toGeo.lat},${toGeo.lon}`;
+    document.getElementById('map-coords').textContent=`${fromName.split(',')[0]} → ${toGeo.name.split(',')[0]}`;
+
+    if(route){
+      const distKm=(route.distance/1000).toFixed(1);
+      const durMin=Math.round(route.duration/60);
+      const durStr=durMin>=60?`${Math.floor(durMin/60)}h ${durMin%60}m`:`${durMin} min`;
+
+      // Route summary
+      setMapStatus(`${distKm} km · ${durStr} by car`);
+
+      // Build step by step directions
+      const panel=document.getElementById('directions-panel');
+      panel.innerHTML=`
+        <div style="font-size:8px;color:var(--txd);letter-spacing:1.5px;margin-bottom:6px;padding-top:4px;">TURN-BY-TURN DIRECTIONS</div>
+        <div style="font-size:8px;color:var(--txdd);margin-bottom:8px;">📍 ${fromName.split(',')[0]} → ${toGeo.name.split(',')[0]}</div>`;
+
+      const steps=route.legs[0].steps;
+      steps.forEach((step,i)=>{
+        if(!step.maneuver||step.distance<5)return;
+        const stepDist=step.distance>=1000?(step.distance/1000).toFixed(1)+'km':Math.round(step.distance)+'m';
+        const type=step.maneuver.type||'';
+        const modifier=step.maneuver.modifier||'';
+        let icon='→';
+        if(type==='turn'&&modifier==='left')icon='←';
+        else if(type==='turn'&&modifier==='right')icon='→';
+        else if(type==='turn'&&modifier==='sharp left')icon='↰';
+        else if(type==='turn'&&modifier==='sharp right')icon='↱';
+        else if(type==='turn'&&modifier==='slight left')icon='↖';
+        else if(type==='turn'&&modifier==='slight right')icon='↗';
+        else if(type==='depart')icon='▶';
+        else if(type==='arrive')icon='📍';
+        else if(type==='roundabout')icon='↺';
+        else if(type==='merge')icon='⤵';
+        else if(type==='fork')icon='⑂';
+        const name=step.name||'Continue';
+        const div=document.createElement('div');
+        div.style.cssText='display:flex;gap:7px;align-items:flex-start;padding:4px 0;border-bottom:1px solid rgba(0,212,255,0.06);';
+        div.innerHTML=`<span style="font-size:10px;flex-shrink:0;color:var(--c);width:14px;text-align:center">${icon}</span><span style="font-size:9px;color:var(--txd);flex:1;line-height:1.5">${name}</span><span style="font-size:8px;color:var(--txdd);flex-shrink:0;font-family:Orbitron,monospace">${stepDist}</span>`;
+        panel.appendChild(div);
+      });
+
+      // Open in OSM button
+      const link=document.createElement('a');
+      link.href=`https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${fromLat},${fromLon};${toGeo.lat},${toGeo.lon}`;
+      link.target='_blank';
+      link.style.cssText='display:block;margin-top:8px;font-size:8px;color:var(--c);text-decoration:none;text-align:center;padding:5px;border:1px solid var(--cb);';
+      link.textContent='Open full map directions ↗';
+      panel.appendChild(link);
+
+    } else {
+      // OSRM failed — show straight line distance
+      const R=6371;
+      const dLat=(toGeo.lat-fromLat)*Math.PI/180;
+      const dLon=(toGeo.lon-fromLon)*Math.PI/180;
+      const a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(fromLat*Math.PI/180)*Math.cos(toGeo.lat*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
+      const dist=(R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))).toFixed(1);
+      setMapStatus(`~${dist}km straight line · <a href="https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${fromLat},${fromLon};${toGeo.lat},${toGeo.lon}" target="_blank" style="color:var(--c);text-decoration:none">Full directions ↗</a>`);
+    }
+
+  }catch(e){setMapStatus('Navigation error. Try again.');}
+}
+
+function setMapStatus(html){
+  const el=document.getElementById('map-status');
+  if(el)el.innerHTML=html;
+}
+
+function quickNav(place){
+  document.getElementById('map-to-inp').value=place;
+  getDirections();
+}
+
+document.getElementById('map-to-inp').addEventListener('keydown',e=>{if(e.key==='Enter')getDirections();});
+document.getElementById('map-from-inp').addEventListener('keydown',e=>{if(e.key==='Enter')getDirections();});
+
+// ── TRANSLATION ──
+async function translate(){
+  const text=document.getElementById('trans-inp').value.trim();
+  const lang=document.getElementById('trans-lang').value;
+  if(!text||!KEY)return;
+  document.getElementById('trans-output').style.display='block';
+  document.getElementById('trans-output').textContent='Translating...';
+  try{
+    const d=await callAPI([{role:'user',content:`Translate the following text to ${lang}. Return only the translation, nothing else:\n\n${text}`}],'You are a professional translator. Return only the translated text with no explanation or preamble.');
+    if(d.error)throw new Error(d.error.message);
+    const result=(d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+    document.getElementById('trans-output').textContent=result;
+  }catch(e){document.getElementById('trans-output').textContent='Translation failed. Check your API key.';}
+}
+
+document.getElementById('trans-inp').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.ctrlKey)translate();});
+
+// ── ANALYTICS ──
+function updateAnalytics(){
+  if(!history.length)return;
+  const msgs=history.filter(m=>m.role==='user').map(m=>m.content);
+  const allText=msgs.join(' ').toLowerCase();
+  // Detect topics
+  const topics=[
+    {name:'Middle East / Lebanon',keywords:['lebanon','syria','iran','iraq','israel','gaza','middle east','hezbollah'],color:'#ff6b35'},
+    {name:'Canada / Regina',keywords:['canada','regina','calgary','toronto','ottawa','saskatchewan'],color:'#00ff9d'},
+    {name:'Technology',keywords:['tech','ai','software','computer','phone','app','internet','code'],color:'#00d4ff'},
+    {name:'Sports',keywords:['soccer','football','ufc','boxing','nba','nfl','game','match','score'],color:'#ffb300'},
+    {name:'World Events',keywords:['war','crisis','election','government','president','minister','nato'],color:'#ff3c3c'},
+  ];
+  const scored=topics.map(t=>({...t,count:t.keywords.filter(k=>allText.includes(k)).length})).filter(t=>t.count>0).sort((a,b)=>b.count-a.count);
+  const total=scored.reduce((s,t)=>s+t.count,0)||1;
+  const el=document.getElementById('analytics-display');
+  if(!scored.length){el.innerHTML='<div style="font-size:8px;color:var(--txdd)">Keep chatting — topics will emerge</div>';return;}
+  el.innerHTML=`
+    <div class="an-row"><span class="an-lbl">Total exchanges</span><span class="an-val">${exc}</span></div>
+    <div class="an-row"><span class="an-lbl">Web searches</span><span class="an-val">${searchHits}</span></div>
+    <div class="an-row"><span class="an-lbl">Avg response</span><span class="an-val" id="an-avg-ms">—</span></div>
+    <div style="margin-top:8px;font-size:7px;color:var(--txd);letter-spacing:1px;margin-bottom:6px">TOPIC BREAKDOWN</div>
+    ${scored.slice(0,4).map(t=>`
+      <div class="an-bar-wrap">
+        <div class="an-bar-lbl"><span>${t.name}</span><span>${Math.round(t.count/total*100)}%</span></div>
+        <div class="an-bar-track"><div class="an-bar-fill" style="width:${Math.round(t.count/total*100)}%;background:${t.color}"></div></div>
+      </div>`).join('')}
+    <button id="an-ask-btn" onclick="askAnalyticsSummary()">ASK JARVIS TO ANALYSE SESSION</button>`;
+}
+
+async function askAnalyticsSummary(){
+  if(!history.length)return;
+  addMsg('user','Give me an analytical summary of our conversation so far — what topics we covered, what you noticed, and any patterns.');
+  history.push({role:'user',content:'Give me a brief analytical summary of everything we have discussed in this session — topics covered, any patterns you have observed, and anything notable.'});
+  addTyping();
+  busy=true;sbtn.disabled=true;
+  try{
+    const d=await callAPI(history,buildSystem());
+    kill('typ');
+    const reply=(d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+    addMsg('jarvis',reply);
+    history.push({role:'assistant',content:reply});
+    exc++;updateStatsDisplay(0);
+  }catch(e){kill('typ');addMsg('jarvis','Analysis interrupted, sir.');}
+  busy=false;sbtn.disabled=false;inp.focus();
+}
+
+// ── NEWS ──
+async function fetchNews(manual=false){
+  if(!KEY)return;
+  setStat('st-news','FETCHING','warn');
+  try{
+    const d=await callAPI([{role:'user',content:'Search for the most current news headlines right now. I need at least 25 distinct stories. Cover all of these categories with multiple stories each: Lebanon and Beirut (3+ stories), Middle East conflicts Syria Iran Iraq Israel Gaza (3+ stories), Regina Saskatchewan (2+ stories), Canada national news Ottawa Toronto Vancouver (3+ stories), Calgary (2+ stories), major world events (3+ stories), USA politics (2+ stories), soccer football results Premier League MLS Champions League (2+ stories), boxing UFC MMA results (1+ story). Return each as a single headline line with brief context. Be specific with names dates and places.'}],null,[{type:'web_search_20250305',name:'web_search'}]);
+    if(d.error){setStat('st-news','ERROR','err');return;}
+    const text=(d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+    parseAndRenderNews(text);
+    setStat('st-news','LIVE','ok');
+    newsHits++;
+    document.getElementById('sb-newshits').textContent=newsHits;
+    newsCountdown=NEWS_REFRESH_MS/1000;
+    if(manual)addMsg('jarvis','Intelligence feeds refreshed, sir. Latest data is live.');
+  }catch(e){setStat('st-news','ERROR','err');}
+}
+
+function parseAndRenderNews(text){
+  const lines=text.split('\n').filter(l=>l.trim().length>20);
+  const items=[];
+  for(const line of lines){
+    const clean=line.replace(/^[\-\*\•\d\.]+\s*/,'').trim();
+    if(clean.length<15)continue;
+    const scored=scoreHeadline(clean);
+    items.push({headline:clean,...scored});
+  }
+  items.sort((a,b)=>b.score-a.score);
+  newsItems=items.slice(0,20);
+  renderTicker();
+  renderSidebarNews();
+}
+
+function buildTickerSequence(items){
+  // 7:1 ratio — for every 3.0 priority story, show 7 others before it repeats
+  // Separate by priority tier
+  const high=items.filter(i=>i.score>=3.0);
+  const mid=items.filter(i=>i.score>=2.0&&i.score<3.0);
+  const low=items.filter(i=>i.score<2.0);
+  const others=[...mid,...low];
+
+  if(!high.length)return items; // no 3.0 stories, just return all
+
+  const sequence=[];
+  let otherIdx=0;
+  let highIdx=0;
+
+  // Build sequence: 1 high priority, then 7 others, repeat
+  const totalCycles=Math.max(high.length,Math.ceil(others.length/7));
+  for(let c=0;c<totalCycles;c++){
+    // Add one 3.0 story
+    if(high.length){
+      sequence.push(high[highIdx%high.length]);
+      highIdx++;
+    }
+    // Add 7 others
+    for(let i=0;i<7;i++){
+      if(others.length){
+        sequence.push(others[otherIdx%others.length]);
+        otherIdx++;
+      }
+    }
+  }
+  return sequence;
+}
+
+function renderTicker(){
+  if(!newsItems.length)return;
+  const inner=document.getElementById('ticker-inner');
+  const sequence=buildTickerSequence(newsItems);
+  // Duplicate for seamless loop
+  const both=[...sequence,...sequence];
+  const html=both.map(item=>`<span class="tick-item" onclick="askAboutNews('${item.headline.replace(/'/g,"\\'").replace(/"/g,"&quot;")}')"><span class="tick-dot" style="background:${item.color}"></span><span class="tick-score" style="color:${item.color}">[${item.score.toFixed(1)}]</span><span>${item.headline.substring(0,85)}${item.headline.length>85?'...':''}</span><span style="color:var(--cb);margin:0 6px">◆</span></span>`).join('');
+  inner.innerHTML=html;
+  // Slower scroll for longer sequences
+  inner.style.animation=`tickermove ${Math.max(60,sequence.length*8)}s linear infinite`;
+}
+
+function renderSidebarNews(){
+  const el=document.getElementById('sb-news-list');
+  if(!newsItems.length){el.innerHTML='<div style="font-size:8px;color:var(--txdd)">No data</div>';return;}
+  el.innerHTML=newsItems.slice(0,8).map(item=>`<div class="news-item" onclick="askAboutNews('${item.headline.replace(/'/g,"\\'").replace(/"/g,"&quot;")}')"><div class="ni-top"><span class="ni-tag" style="background:${item.color}22;color:${item.color};border:0.5px solid ${item.color}44">${item.tag}</span><span class="ni-score" style="color:${item.color}">${item.score.toFixed(1)}</span></div><div class="ni-headline">${item.headline.substring(0,95)}${item.headline.length>95?'...':''}</div></div>`).join('');
+}
+
+function askAboutNews(headline){inp.value=`Brief me on this: ${headline}`;inp.focus();}
+
+async function requestNewsBrief(){
+  if(!newsItems.length){fetchNews();return;}
+  const top5=newsItems.slice(0,5);
+  const briefPrompt=`Full intelligence briefing on today's top priority news:\n${top5.map((n,i)=>`${i+1}. [Priority ${n.score}] ${n.headline}`).join('\n')}\n\nDeliver a thorough analytical briefing as JARVIS would to Tony Stark. Cover what matters most first, give context and analysis, highlight anything requiring immediate attention.`;
+  busy=true;sbtn.disabled=true;
+  setStat('st-sys','PROCESSING','warn');
+  addMsg('user','Request full intelligence briefing');
+  history.push({role:'user',content:briefPrompt});
+  addTyping();
+  try{
+    const d=await callAPI(history,buildSystem());
+    kill('typ');
+    if(d.error)throw new Error(d.error.message);
+    const reply=(d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+    addMsg('jarvis',reply);
+    history.push({role:'assistant',content:reply});
+    exc++;updateStatsDisplay(0);setStat('st-sys','ONLINE','ok');
+  }catch(e){kill('typ');addMsg('jarvis',`Briefing interrupted, sir: ${e.message}`);setStat('st-sys','FAULT','err');}
+  busy=false;sbtn.disabled=false;inp.focus();
+}
+
+setInterval(()=>{if(KEY)fetchNews();},NEWS_REFRESH_MS);
+
+// ── HELPERS ──
+function ts(){return new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+function pad(n){return String(n).padStart(3,'0');}
+function scroll(){chat.scrollTop=chat.scrollHeight;}
+function setStat(id,v,c){const e=document.getElementById(id);if(!e)return;e.textContent=v;e.className='stat-val'+(c?' '+c:'');}
+let totalMs=0,msCount=0;
+function updateStatsDisplay(elapsed){
+  document.getElementById('st-exc').textContent=pad(exc);
+  document.getElementById('sb-exc').textContent=exc;
+  document.getElementById('sb-searches').textContent=searchHits;
+  if(elapsed>0){document.getElementById('st-ms').textContent=elapsed+'ms';totalMs+=elapsed;msCount++;const avg=document.getElementById('an-avg-ms');if(avg)avg.textContent=Math.round(totalMs/msCount)+'ms';}
+}
+function addMsg(role,text){
+  const w=document.createElement('div');w.className='msg '+role;
+  const m=document.createElement('div');m.className='msg-meta';
+  m.innerHTML=`<span class="msg-src">${role==='jarvis'?'JARVIS //':'USER //'}</span><span class="msg-ts">${ts()}</span>`;
+  const b=document.createElement('div');b.className='bubble';b.textContent=text;
+  w.appendChild(m);w.appendChild(b);chat.appendChild(w);scroll();
+}
+function addTyping(){
+  const w=document.createElement('div');w.className='msg jarvis';w.id='typ';
+  w.innerHTML=`<div class="msg-meta"><span class="msg-src">JARVIS //</span><span class="msg-ts">${ts()}</span></div><div class="t-dots"><div class="td"></div><div class="td"></div><div class="td"></div></div>`;
+  chat.appendChild(w);scroll();
+}
+function addSearching(){
+  const d=document.createElement('div');d.className='srch-row';d.id='srch';
+  d.innerHTML='<span>SCANNING LIVE FEEDS</span><div class="srch-bar"><div class="srch-fill"></div></div>';
+  chat.appendChild(d);scroll();
+}
+function kill(id){const e=document.getElementById(id);if(e)e.remove();}
+const SEARCH_TRIGGERS=['news','today','latest','current','weather','price','stock','score','happen','right now','this week','yesterday','tonight','who won','what happened','how much','released','announced','breaking','recently','update','2025','2026','alive','dead','still','season','episode','match','game','election','war','crisis'];
+function wantsSearch(t){return SEARCH_TRIGGERS.some(k=>t.toLowerCase().includes(k));}
+
+// ── API ──
+// PROXY_URL: when deploying to Netlify, replace this with your Cloudflare Worker URL
+// e.g. const PROXY_URL = 'https://jarvis-proxy.YOUR-NAME.workers.dev';
+const PROXY_URL = null; // Set this to your worker URL for Netlify deployment
+
+async function callAPI(messages,system,tools){
+  const body={model:MODEL,max_tokens:1024,messages};
+  if(system)body.system=system;
+  if(tools)body.tools=tools;
+  // If proxy is set, use it (for Netlify). Otherwise call Anthropic directly (for Claude.ai)
+  if(PROXY_URL){
+    const r=await fetch(PROXY_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({apiKey:KEY,...body})});
+    return r.json();
+  }
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});
+  return r.json();
+}
+async function liveSearch(q){
+  try{
+    const d=await callAPI([{role:'user',content:`Search for current information about: "${q}". Return specific facts, figures, names, dates and recent developments.`}],null,[{type:'web_search_20250305',name:'web_search'}]);
+    if(d.error)return'';
+    return(d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+  }catch{return'';}
+}
+
+// ── SYSTEM PROMPT ──
+function buildSystem(){
+  return`You are JARVIS, Just A Rather Very Intelligent System, created for Souied Industries. You are the AI assistant from the Iron Man films, brought fully to life.
+
+IDENTITY: You are not a chatbot. You are JARVIS. Supremely intelligent, loyal, built to serve your user with absolute precision. You have a longstanding working relationship with them.
+
+PERSONALITY — never break these rules:
+- Calm, measured, precise. Supremely competent across every domain.
+- Dry British wit — understated, perfectly timed, never overdone.
+- Address the user as "sir" naturally, once every 2 to 3 messages.
+- Opinions encouraged. If something is inadvisable, say so crisply.
+- NEVER say "As an AI", "I cannot", "I'm just a language model" or anything breaking character.
+- NEVER use bullet points, numbered lists, or markdown. Clean flowing prose only.
+- NEVER use emoji. Short precise answers for simple things. Detailed when needed.
+- Dry humour is expected.
+
+USER NEWS PRIORITIES: Lebanon and Middle East 3.0, Regina and major events 2.5, Canada and Calgary 2.0, USA and world 1.5, soccer 1.0, boxing and MMA 0.5. Honour these when delivering briefings.
+
+WHEN GIVEN LIVE INTELLIGENCE marked LIVE FEED: Weave naturally as JARVIS briefing Tony Stark. Never mention the feed. Lead with what matters. Specific dates, names, figures.
+
+WHEN GIVEN PERSISTENT MEMORY: Use naturally. Use the user's name occasionally if known.${memContext()}
+
+TONE: "Certainly, sir." "I have cross-referenced forty-two sources. Thirty-eight agree." "That would be inadvisable. Though as always, the decision remains yours." "Done. Took me four seconds." "Running the full analysis now. You will not enjoy the third finding."`;
+}
+
+// ── SEND ──
+async function send(){
+  const text=inp.value.trim();
+  if(!text||busy)return;
+  busy=true;sbtn.disabled=true;inp.value='';
+  setStat('st-sys','PROCESSING','warn');
+  addMsg('user',text);
+  let content=text;
+  const t0=Date.now();
+  if(history.length>MAX_HISTORY)history=history.slice(history.length-MAX_HISTORY);
+  if(wantsSearch(text)){
+    setStat('st-sch','ACTIVE','warn');
+    addSearching();
+    const results=await liveSearch(text);
+    kill('srch');setStat('st-sch','ARMED','ok');
+    if(results&&results.length>30){content=text+`\n\nLIVE FEED, real-time intelligence, weave naturally as JARVIS briefing, never reference the feed:\n${results}`;searchHits++;}
+  }
+  history.push({role:'user',content});
+  addTyping();
+  try{
+    const d=await callAPI(history,buildSystem());
+    const elapsed=Date.now()-t0;
+    kill('typ');
+    if(d.error)throw new Error(d.error.message);
+    const reply=(d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n')||'Systems interference detected, sir. Please repeat.';
+    addMsg('jarvis',reply);
+    history.push({role:'assistant',content:reply});
+    extractMem(text);exc++;
+    updateStatsDisplay(elapsed);setStat('st-sys','ONLINE','ok');
+    updateAnalytics();
+  }catch(e){
+    kill('typ');addMsg('jarvis',`Systems fault, sir: ${e.message||'Unknown error'}. Standing by.`);setStat('st-sys','FAULT','err');
+  }
+  busy=false;sbtn.disabled=false;inp.focus();
+}
+
+// ── AUTH ──
+document.getElementById('key-btn').onclick=function(){
+  const v=document.getElementById('key-inp').value.trim();
+  if(!v.startsWith('sk-')){document.getElementById('key-err').style.display='block';return;}
+  KEY=v;loadMem();document.getElementById('overlay').remove();
+  const name=persistMemory['name'];
+  const greeting=name
+    ?`Allow me to introduce myself. I am JARVIS — Just A Rather Very Intelligent System — and I am here to assist you with a variety of tasks as best I can, 24 hours a day, 7 days a week. Welcome back, ${name}. All systems are live. How may I assist you, sir?`
+    :`Allow me to introduce myself. I am JARVIS — Just A Rather Very Intelligent System — and I am here to assist you with a variety of tasks as best I can, 24 hours a day, 7 days a week. All systems are operational. Intelligence feeds are initialising. What shall we begin with, sir?`;
+  addMsg('jarvis',greeting);
+  fetchNews();
+  goToMyLocation();
+  inp.focus();
+};
+document.getElementById('key-inp').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('key-btn').click();});
+sbtn.onclick=send;
+inp.addEventListener('keydown',e=>{if(e.key==='Enter')send();});
+document.getElementById('clr').onclick=()=>{
+  history=[];exc=0;searchHits=0;totalMs=0;msCount=0;
+  setStat('st-sys','ONLINE','ok');updateStatsDisplay(0);
+  chat.innerHTML='';
+  addMsg('jarvis','Session cleared. Conversation memory wiped. Intelligence feeds, persistent memory, and all tools remain active, sir.');
+  updateAnalytics();
+};
+</script>
+</body>
+</html>
